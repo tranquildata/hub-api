@@ -57,7 +57,20 @@ components:
 
     ConstraintValue:
       allOf:
-        - $ref: '#/components/schemas/ElementValue'
+        - type: object
+          properties:
+            value:
+              description: >
+                The value the variable is constrained to, or a list of values, any of which it may have. Only a
+                property of the record or a subject, or an obligation, may have a list.
+              oneOf:
+                - type: string
+                - type: array
+                  items:
+                    type: string
+                  minItems: 1
+          required:
+            - value
         - $ref: '#/components/schemas/Constraint'
 
     ConstraintValueList:

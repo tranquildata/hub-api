@@ -20,6 +20,9 @@ message Constraint {
     string category = 2;
     bool obligation = 3;
     string scalar = 4;
+    // the values, any of which the variable may have, in place of scalar: only a property of the
+    // record or a subject, or an obligation, may have several
+    repeated string vector = 5;
 }
 
 message Record {
