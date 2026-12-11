@@ -162,6 +162,10 @@ paths:
       tags:
         - query
       summary: Returns the complete set of record identifiers valid for the given constraint values
+      description: >
+        Each constraint needs only a `name` and a `value` (and `obligation` for the value of an obligation).
+        Its other fields are optional: they are those of an entry listed by `GET /constraints`, so a listed entry
+        can be sent back as it is with a value added, but they aren't needed.
       operationId: getRecordIdentifiers
       requestBody:
         required: true
@@ -183,16 +187,89 @@ paths:
         '500':
           description: There was some internal failure resolving the constrained record identifiers
 
+  /query/constrained:
+
+    put:
+      tags:
+        - query
+      summary: Returns the result of a query of the durable cache, run only over the records valid for the given constraints
+      description: >
+        Each constraint needs only a `name` and a `value` (and `obligation` for the value of an obligation).
+        Its other fields are optional: they are those of an entry listed by `GET /constraints`, so a listed entry
+        can be sent back as it is with a value added, but they aren't needed.
+
+
+        If the query is an aggregation, the result is a single object with its values. Note that this REST
+        interface is most useful for aggregate queries, or operational queries that will typically return a small
+        number of results. For queries that are expected to return large number of results, there is also a
+        [streaming gRPC interface](./hub_api_query.proto).
+      operationId: queryConstrained
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schema.yaml#/components/schemas/ConstrainedQuery'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '400':
+          description: The constraint values were missing or invalid, or no query was provided
+        '500':
+          description: There was some internal failure resolving the constrained records
+
+  /query/filtered:
+
+    put:
+      tags:
+        - query
+      summary: Returns the records that a query of the durable cache selects and that policy allows
+      description: >
+        Runs the query as it is, then evaluates each record it returns against policy, with the given assertions,
+        and returns only the records that policy allows, in the order the query returned them, or an empty list if
+        it allows none. The query must return individual records (not an aggregation), each with its `tq_id`
+        primary key. This call needs the `hub` to cache records that aren't anonymous.
+
+
+        The assertions are optional. Their names are those of the entries that `GET /constraints` lists in the
+        metadata category, but none is needed.
+      operationId: queryFiltered
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schema.yaml#/components/schemas/FilteredQuery'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '400':
+          description: The request couldn't be read, or no query was provided
+        '500':
+          description: >
+            The query was rejected (it must be a `SELECT` of the cache's tables that returns each record's primary
+            key) or couldn't be run, a record it returned couldn't be evaluated, or there was some other internal
+            failure
+
   /query/records:
 
     put:
-      tags: 
+      deprecated: true
+      tags:
         - query
-      summary: Returns the set of records from the durable cache for the given query that are valid for the given constraints
-      description: >
-        Note that this REST interface is most useful for aggregate queries that return a single record, or operational
-        queries that will typically return a small number of results. For queries that are expected to return large number
-        of results, there is also a [streaming gRPC interface](./hub_api_query.proto).
+      summary: Deprecated, replaced by `PUT /query/constrained`, which it is the same as
       operationId: readRecords
       requestBody:
         required: true

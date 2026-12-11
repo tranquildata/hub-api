@@ -35,15 +35,21 @@ components:
         $ref: '#/components/schemas/ElementValue'
 
     Constraint:
+      description: >
+        A variable that can constrain a query, as listed by `GET /constraints`: either a variable that the
+        domain's policies read, or the value of an obligation that they return.
       allOf:
         - type: object
           properties:
             category:
               type: string
+              description: The variable's category, which is empty for an obligation
             obligation:
               type: boolean
+              description: Whether this is the value of an obligation, rather than of a variable
             required:
               type: boolean
+              description: Whether every constrained query must give a value for this variable
           required:
             - category
             - obligation
@@ -56,22 +62,46 @@ components:
         $ref: '#/components/schemas/Constraint'
 
     ConstraintValue:
-      allOf:
-        - type: object
-          properties:
-            value:
-              description: >
-                The value the variable is constrained to, or a list of values, any of which it may have. Only a
-                property of the record or a subject, or an obligation, may have a list.
-              oneOf:
-                - type: string
-                - type: array
-                  items:
-                    type: string
-                  minItems: 1
-          required:
-            - value
-        - $ref: '#/components/schemas/Constraint'
+      type: object
+      description: >
+        A value for one variable that a query is constrained by. Only `name` and `value` are needed, plus
+        `obligation` for the value of an obligation. The other fields are those of an entry listed by
+        `GET /constraints`, so that a listed entry can be sent back as it is with a value added, but none of them
+        is needed: `category` may be left out, `datatype` and `required` must agree with the listing if they're
+        given, and `description` is ignored. Any other field is rejected.
+      properties:
+        name:
+          type: string
+          description: The variable's name, as `GET /constraints` lists it
+        value:
+          description: >
+            The value the variable is constrained to, or a list of values, any of which it may have. Only a
+            property of the record or a subject, or an obligation, may have a list.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+              minItems: 1
+        category:
+          type: string
+          description: Optional, the variable's category, as listed
+        obligation:
+          type: boolean
+          description: True for the value of an obligation, as listed, which an obligation's value needs
+        datatype:
+          type: string
+          description: Optional, the variable's datatype, which must agree with the listing
+        description:
+          type: string
+          description: Optional and ignored
+        required:
+          type: boolean
+          description: Optional, whether the variable is required, which must agree with the listing
+      required:
+        - name
+        - value
+      additionalProperties: false
 
     ConstraintValueList:
       type: array
@@ -85,8 +115,30 @@ components:
           $ref: '#/components/schemas/ConstraintValueList'
         query:
           type: string
+          description: A SQL query against the schema of the cache
       required:
         - constraints
+        - query
+      additionalProperties: false
+
+    FilteredQuery:
+      type: object
+      properties:
+        query:
+          type: string
+          description: >
+            A SQL query against the schema of the cache, which must return individual records (not an
+            aggregation), each with its `tq_id` primary key
+        assertions:
+          type: object
+          description: >
+            Optional assertions to evaluate policy with, by name. The names are those of the entries that
+            `GET /constraints` lists in the metadata category (`urn:tranquildata:category:metadata`), and none is
+            needed: an assertion that the listing marks required isn't checked by this call, so policy decides
+            what a missing one means.
+          additionalProperties:
+            type: string
+      required:
         - query
 
     Relationship:
