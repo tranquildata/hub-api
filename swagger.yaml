@@ -73,7 +73,10 @@ paths:
           description: Name of the resolver group for this record, or empty if the default should be used
       requestBody:
         required: true
-        description: See the product documentation for the records export type for details about input formats
+        description: >
+          Records in any document type the exports accept, as the Content-Type says: JSON (an object, an
+          array of objects, or JSON Lines), XML, CSV, FHIR JSON or XML (a resource or a bundle), or Parquet.
+          See Document Support in the product documentation's export overview for each type's format.
         content:
           application/json:
             schema:
@@ -90,18 +93,23 @@ paths:
           application/fhir+xml:
             schema:
               type: string
+          application/vnd.apache.parquet:
+            schema:
+              type: string
+              format: binary
           application/octet-stream:
             schema:
               type: string
+              format: binary
       responses:
         '200':
           description: OK
         '400':
-          description: The required resolver group query parameter was missing
+          description: The body can't be read as its document type, or a value isn't valid for its field's type; none of the records are written
         '404':
           description: The named resolver group was unknown
         '415':
-          description: The requested record format type was unsupported
+          description: The Content-Type is missing, or isn't a supported document type
         '500':
           description: There was some internal failure finding the resolver group, evaluating the record, or writing to the durable cache
 
